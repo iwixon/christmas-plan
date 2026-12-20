@@ -37,8 +37,8 @@
         Christmas Dinner
       </h1>
       <div class="views segment" x-cloak>
-        <button :aria-pressed="!preview" @click="preview = false"><svg><use href="#gantt"/></svg>Gantt</button>
-        <button :aria-pressed="preview" @click="preview = true; selected = null"><svg><use href="#list"/></svg>Agenda</button>
+        <button :aria-pressed="chart" @click="showChart(true)"><svg><use href="#gantt"/></svg>Gantt</button>
+        <button :aria-pressed="!chart" @click="showChart(false)"><svg><use href="#list"/></svg>Agenda</button>
       </div>
       <div class="utilities" @click.outside="tools = false" x-cloak>
         <button class="more" aria-label="Kitchen tools" :aria-expanded="tools" @click="tools = !tools">•••</button>
@@ -61,6 +61,10 @@
           <button :aria-pressed="day === name" @click="chooseDay(name)" x-text="name"></button>
         </template>
       </nav>
+      <button class="view-switch" @click="showChart(!chart)">
+        <svg aria-hidden="true"><use :href="chart ? '#list' : '#gantt'"/></svg>
+        <span x-text="chart ? 'View List' : 'View Gantt'"></span>
+      </button>
       <button class="planning" @click="planningMode = !planningMode" :aria-pressed="planningMode">Planning Mode <span class="switch"></span></button>
       <div class="stepper">
         <button @click="shiftServeTime(-15)" aria-label="15 minutes earlier">−15m</button>
@@ -90,7 +94,8 @@
   <main class="wrap" x-cloak>
     <div class="title-row">
       <h2 x-text="chart ? 'Cooking timeline' : 'Cooking agenda'"></h2>
-      <span class="counts" x-text="chart ? `${plan.timeline.length} tasks` : `${done} of ${plan.timeline.length} done`"></span>
+      <span class="counts" x-show="desktop || !chart" x-text="chart ? `${plan.timeline.length} tasks` : `${done} of ${plan.timeline.length} done`"></span>
+      <button class="zoom" x-show="chart && !desktop" @click="toggleZoom" x-text="zoomed ? 'Zoom out' : 'Zoom in'"></button>
       <div class="segment grouping" x-show="chart">
         <button @click="group = 'byDish'" :aria-pressed="group === 'byDish'">By Dish</button>
         <button @click="group = 'byZone'" :aria-pressed="group === 'byZone'">By Appliance</button>
@@ -99,13 +104,14 @@
     </div>
     <template x-if="chart">
       <section aria-label="Cooking timeline">
-        <div class="scroll" tabindex="0" aria-label="Scrollable schedule">
-          <div class="grid" :style="{'--hours': plan.totalMins / 60}">
+        <div class="scroll" x-ref="timeline" x-init="$nextTick(() => focusDinner())" tabindex="0" aria-label="Scrollable schedule">
+          <div class="grid" :class="{zoomed}" :style="{'--hours': plan.totalMins / 60}">
             <div class="rail corner" x-text="{byDish: 'Dish', byZone: 'Appliance', byCook: 'Cook'}[group]"></div>
-            <div class="axis">
-              <template x-for="hour in plan.hours" :key="hour">
-                <time :style="{left: position(hour)}" :class="{first: hour === plan.minStart, last: hour === plan.maxEnd}" x-text="clock(hour)"></time>
+            <div class="axis" x-ref="axis">
+              <template x-for="tick in ticks" :key="tick">
+                <time :style="{left: position(tick)}" :class="{first: tick === plan.minStart, last: tick === plan.maxEnd}" x-text="clock(tick)"></time>
               </template>
+              <b x-show="day === 'Xmas Day'" :style="{left: position(plan.dinner)}">DINNER</b>
             </div>
             <template x-for="(row, index) in plan[group]" :key="row.name">
               <div class="row">
@@ -127,7 +133,7 @@
               </div>
             </template>
             <div class="references" aria-hidden="true">
-              <div class="dinner" x-show="day === 'Xmas Day'" :style="{left: position(plan.dinner)}"><b>DINNER</b></div>
+              <div class="dinner" x-show="day === 'Xmas Day'" :style="{left: position(plan.dinner)}"></div>
               <div class="now" x-show="now >= plan.minStart && now <= plan.maxEnd" :style="{left: position(now)}"></div>
             </div>
           </div>

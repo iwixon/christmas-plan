@@ -81,9 +81,8 @@ function compile(day, serveTime) {
   for (const step of timeline) {
     step.layout = { left: `${100 * (step.startMin - minStart) / totalMins}%`, width: `${100 * step.mins / totalMins}%` };
   }
-  const hours = Array.from({ length: totalMins / 60 + 1 }, (_, i) => minStart + 60 * i);
   return {
-    timeline, minStart, maxEnd, totalMins, hours, dinner,
+    timeline, minStart, maxEnd, totalMins, dinner,
     byDish: groupRows(menu.map(d => d.name), 'dish', timeline),
     byZone: groupRows(zones, 'appliance', timeline),
     byCook: groupRows([...new Set(timeline.map(s => s.cook))].sort(), 'cook', timeline),
@@ -96,7 +95,7 @@ document.addEventListener('alpine:init', () => {
     const wide = matchMedia('(min-width: 900px)');
     let wakeLock;
     return {
-      config, day: christmas, desktop: wide.matches, preview: false,
+      config, day: christmas, desktop: wide.matches, chartChoice: null, zoomed: false,
       group: 'byDish', filter: 'All', hideDone: false, selected: null, tools: false,
       nowMinutes: 0, awake: false, notice: '', copied: false,
       serveTime: this.$persist(config.defaultServeTime).as('christmas.rib.serve'),
@@ -107,7 +106,11 @@ document.addEventListener('alpine:init', () => {
         const query = new URLSearchParams(location.search).get('serve');
         if (/^([01]\d|2[0-3]):[0-5]\d$/.test(query)) this.serveTime = query;
         this.refresh();
-        wide.addListener(event => { this.desktop = event.matches; this.selected = null; this.tools = false; });
+        wide.addListener(event => {
+          this.desktop = event.matches;
+          this.selected = null;
+          this.tools = this.zoomed = false;
+        });
         const tick = () => {
           const now = new Date();
           this.nowMinutes = now.getHours() * 60 + now.getMinutes();
@@ -174,7 +177,33 @@ document.addEventListener('alpine:init', () => {
       reset() {
         if (confirm('Clear all dinner checkoffs?')) this.completedIds = [];
       },
-      get chart() { return this.desktop && !this.preview; },
+      get chart() { return this.chartChoice === null ? this.desktop : this.chartChoice; },
+      showChart(show) {
+        this.chartChoice = show;
+        this.selected = null;
+        this.tools = this.zoomed = false;
+        if (!this.desktop) window.scrollTo(0, 0);
+      },
+      get ticks() {
+        const interval = this.zoomed ? 15 : 60;
+        const { minStart, totalMins } = this.plan;
+        return Array.from({ length: totalMins / interval + 1 }, (_, i) => minStart + interval * i);
+      },
+      focusDinner() {
+        if (this.desktop) return;
+        const scroller = this.$refs.timeline;
+        const axis = this.$refs.axis;
+        const fraction = (this.plan.dinner - this.plan.minStart) / this.plan.totalMins;
+        scroller.scrollLeft = axis.clientWidth * fraction - (scroller.clientWidth - axis.offsetLeft) * 0.8;
+      },
+      toggleZoom() {
+        const scroller = this.$refs.timeline;
+        const axis = this.$refs.axis;
+        const centre = (scroller.clientWidth - axis.offsetLeft) / 2;
+        const fraction = (scroller.scrollLeft + centre) / axis.clientWidth;
+        this.zoomed = !this.zoomed;
+        this.$nextTick(() => { scroller.scrollLeft = fraction * axis.clientWidth - centre; });
+      },
       get done() { return this.plan.timeline.filter(s => this.completedIds.includes(s.id)).length; },
       get visibleSteps() {
         return this.plan.timeline.filter(s => (!this.hideDone || !this.completedIds.includes(s.id)) &&
