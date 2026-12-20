@@ -1,7 +1,175 @@
 <!doctype html>
 <html lang="en">
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Hello</title>
-<h1>Hello</h1>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#123f36">
+  <title>Christmas Dinner · Kitchen planner</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="menu.js"></script>
+  <script defer src="app.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/@alpinejs/persist@3.14.9/dist/cdn.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.9/dist/cdn.min.js"></script>
+</head>
+<body x-data="planner" @keydown.escape.window="tools = false; selected = null">
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="gantt" viewBox="0 0 24 24"><path d="M3 5h9M8 12h9m-4 7h8" stroke-width="3.5"/></symbol>
+    <symbol id="list" viewBox="0 0 24 24"><path d="M8 5h13M8 12h13M8 19h13M3 5h.2M3 12h.2M3 19h.2"/></symbol>
+    <symbol id="link" viewBox="0 0 24 24"><path d="M9 15l6-6m-5-2 2-2a5 5 0 0 1 7 7l-2 2m-3 3-2 2a5 5 0 0 1-7-7l2-2"/></symbol>
+    <symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></symbol>
+    <symbol id="alert" viewBox="0 0 24 24"><path d="M10.3 4a2 2 0 0 1 3.4 0l8.2 14a2 2 0 0 1-1.7 3H3.8a2 2 0 0 1-1.7-3Z M12 9v5m0 3v.1"/></symbol>
+    <symbol id="down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="time" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></symbol>
+    <symbol id="reset" viewBox="0 0 24 24"><path d="M3 4v6h6M4 9a9 9 0 1 1 0 7"/></symbol>
+  </svg>
+  <header>
+    <div class="wrap mast">
+      <h1>
+        <svg class="holly" viewBox="0 0 54 52" aria-hidden="true">
+          <g fill="#78b49a" stroke="#c3dfad" stroke-width="1.3" stroke-linejoin="round">
+            <path d="M25 30Q12 33 12 25Q7 23 4 24Q8 17 1 9Q11 13 16 9Q16 16 23 16Q21 22 25 30Z"/>
+            <path d="M30 30Q26 23 31 15Q38 14 38 7Q42 10 51 4Q46 13 51 19Q44 18 43 25Q36 23 30 30Z"/>
+            <path d="M9 15L27 32 45 11M26 30L22 45" fill="none"/>
+          </g>
+          <g fill="#ea7661" stroke="#123f36" stroke-width="1.5"><circle cx="22" cy="32" r="6"/><circle cx="33" cy="32" r="6"/><circle cx="28" cy="41" r="6"/></g>
+        </svg>
+        Christmas Dinner
+      </h1>
+      <div class="views segment" x-cloak>
+        <button :aria-pressed="!preview" @click="preview = false"><svg><use href="#gantt"/></svg>Gantt</button>
+        <button :aria-pressed="preview" @click="preview = true; selected = null"><svg><use href="#list"/></svg>Agenda</button>
+      </div>
+      <div class="utilities" @click.outside="tools = false" x-cloak>
+        <button class="more" aria-label="Kitchen tools" :aria-expanded="tools" @click="tools = !tools">•••</button>
+        <div class="tool-menu" x-show="desktop || tools">
+          <button @click="toggleWake" :aria-pressed="awake"><svg><use href="#sun"/></svg>Keep Awake</button>
+          <button @click="copyLink"><svg><use href="#link"/></svg><span x-text="copied ? 'Copied!' : 'Copy Link'"></span></button>
+          <button class="mobile" @click="planningMode = !planningMode" :aria-pressed="planningMode">Planning Mode <span class="switch"></span></button>
+          <button class="mobile" @click="reset"><svg><use href="#reset"/></svg>Reset Checkoffs</button>
+          <p x-show="notice" role="status" x-text="notice"></p>
+        </div>
+      </div>
+    </div>
+  </header>
+  <noscript>Enable JavaScript to load the dinner plan.</noscript>
+  <div class="sticky" x-cloak>
+    <div class="wrap controls">
+      <nav aria-label="Cooking day">
+        <template x-for="name in days" :key="name">
+          <button :aria-pressed="day === name" @click="chooseDay(name)" x-text="name"></button>
+        </template>
+      </nav>
+      <button class="planning" @click="planningMode = !planningMode" :aria-pressed="planningMode">Planning Mode <span class="switch"></span></button>
+      <div class="stepper">
+        <button @click="shiftServeTime(-15)" aria-label="15 minutes earlier">−15m</button>
+        <strong aria-live="polite">Dinner <span x-text="clock(plan.dinner)"></span></strong>
+        <button @click="shiftServeTime(15)" aria-label="15 minutes later">+15m</button>
+      </div>
+    </div>
+    <div class="wrap" x-show="planningMode && plan.conflicts.length">
+      <details class="warnings" :class="{amber: !plan.conflicts.some(c => c.type === 'oven')}">
+        <summary>
+          <svg><use href="#alert"/></svg>
+          <strong x-text="`${plan.conflicts.length} kitchen conflict${plan.conflicts.length === 1 ? '' : 's'}`"></strong>
+          <span class="warning-preview" x-text="plan.conflicts.length && plan.conflicts[0].message"></span>
+          <span class="review">Review</span><svg class="chevron"><use href="#down"/></svg>
+        </summary>
+        <div class="issues">
+          <template x-for="warning in plan.conflicts">
+            <div :class="{amber: warning.type !== 'oven'}">
+              <strong x-text="{oven: 'Oven temperature collision', burner: 'Burner overload', active: 'Active task pileup'}[warning.type]"></strong>
+              <time x-text="warning.timeRange"></time><span x-text="warning.message"></span>
+            </div>
+          </template>
+        </div>
+      </details>
+    </div>
+  </div>
+  <main class="wrap" x-cloak>
+    <div class="title-row">
+      <h2 x-text="chart ? 'Cooking timeline' : 'Cooking agenda'"></h2>
+      <span class="counts" x-text="chart ? `${plan.byDish.length} dishes · ${plan.timeline.length} tasks` : `${done} of ${plan.timeline.length} done`"></span>
+      <div class="segment grouping" x-show="chart">
+        <button @click="group = 'byDish'" :aria-pressed="group === 'byDish'">By Dish</button>
+        <button @click="group = 'byZone'" :aria-pressed="group === 'byZone'">By Appliance</button>
+      </div>
+    </div>
+    <template x-if="chart">
+      <section aria-label="Cooking timeline">
+        <div class="scroll" tabindex="0" aria-label="Scrollable schedule">
+          <div class="grid" :style="{'--hours': plan.totalMins / 60}">
+            <div class="rail corner" x-text="group === 'byDish' ? 'Dish' : 'Appliance'"></div>
+            <div class="axis">
+              <template x-for="hour in plan.hours" :key="hour">
+                <time :style="{left: position(hour)}" :class="{first: hour === plan.minStart, last: hour === plan.maxEnd}" x-text="clock(hour)"></time>
+              </template>
+            </div>
+            <template x-for="(row, index) in plan[group]" :key="row.name">
+              <div class="row">
+                <div class="rail"><i :class="'color' + index"></i><span x-text="row.name"></span></div>
+                <div class="tracks">
+                  <template x-for="(lane, i) in row.lanes" :key="i">
+                    <div class="lane">
+                      <template x-for="step in lane" :key="step.id">
+                        <button class="bar" :class="{['color' + (group === 'byDish' ? step.color : index)]: true, passive: !step.active, collision: step.collision, chosen: selected && selected.id === step.id}"
+                          :style="step.layout" @click="selected = selected && selected.id === step.id ? null : step"
+                          :aria-label="`${step.dish}: ${step.task} · ${range(step.startMin, step.endMin)} · ${badge(step)}`"
+                          :title="`${step.dish}: ${step.task} · ${range(step.startMin, step.endMin)} · ${badge(step)}`">
+                          <span x-text="label(step)"></span><small x-text="step.temp ? step.temp + '°F' : step.mins + 'm'"></small>
+                        </button>
+                      </template>
+                    </div>
+                  </template>
+                </div>
+              </div>
+            </template>
+            <div class="references" aria-hidden="true">
+              <div class="dinner" x-show="day === 'Xmas Day'" :style="{left: position(plan.dinner)}"><b>DINNER</b></div>
+              <div class="now" x-show="now >= plan.minStart && now <= plan.maxEnd" :style="{left: position(now)}"></div>
+            </div>
+          </div>
+        </div>
+        <footer>
+          <span><i></i>Active</span><span><i class="passive"></i>Passive</span><span><i class="collision"></i>Oven conflict</span>
+          <button @click="reset"><svg><use href="#reset"/></svg>Reset Checkoffs</button>
+        </footer>
+        <template x-if="selected">
+          <aside aria-live="polite">
+            <button aria-label="Close task" @click="selected = null">×</button>
+            <strong x-text="selected.dish + ' · ' + selected.task"></strong>
+            <span x-text="`${range(selected.startMin, selected.endMin)} · ${selected.mins}m · ${badge(selected)} · ${selected.active ? 'Active' : 'Passive'}`"></span>
+            <p x-show="selected.notes" x-text="selected.notes"></p>
+          </aside>
+        </template>
+      </section>
+    </template>
+    <template x-if="!chart">
+      <section class="agenda" aria-label="Cooking agenda">
+        <template x-for="step in visibleSteps" :key="step.id">
+          <article :id="step.id" :class="{done: completedIds.includes(step.id), waiting: !step.active, current: step.startMin <= now && now < step.endMin}">
+            <label><input type="checkbox" :value="step.id" x-model="completedIds" :aria-label="'Complete ' + step.task"></label>
+            <div class="task">
+              <time x-text="clock(step.startMin)" :title="range(step.startMin, step.endMin)"></time>
+              <strong x-text="step.task"></strong><b class="zone" :class="step.zone" x-text="badge(step)"></b>
+              <span class="meta" x-text="`${step.dish} · ${step.mins}m · ${step.active ? 'Active' : 'Passive'}${step.startMin < 0 ? ' · Day before' : ''}`"></span>
+              <template x-if="step.notes"><details><summary>Notes</summary><p x-text="step.notes"></p></details></template>
+            </div>
+          </article>
+        </template>
+        <p class="empty" x-show="!visibleSteps.length">No tasks match these filters.</p>
+        <div class="filters">
+          <div class="pills">
+            <template x-for="name in ['All', 'Oven', 'Stove', 'Active Only']">
+              <button :aria-pressed="filter === name" @click="filter = name" x-text="name"></button>
+            </template>
+          </div>
+          <button :aria-pressed="hideDone" @click="hideDone = !hideDone">Hide Done <span class="switch"></span></button>
+          <button @click="jump" aria-label="Jump to Now"><svg><use href="#time"/></svg>Now</button>
+          <button class="preview-reset" @click="reset">Reset Checkoffs</button>
+        </div>
+      </section>
+    </template>
+  </main>
+</body>
 </html>
