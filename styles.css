@@ -56,6 +56,7 @@ h1 { font-weight: 500; font-size: 26px; gap: 9px; }
 .sticky { position: sticky; top: 0; z-index: 4; background: #fafafa; box-shadow: 0 1px 0 var(--line); }
 .controls { flex-wrap: wrap; justify-content: space-between; }
 nav { width: 100%; border-bottom: 1px solid var(--line); }
+.party { color: var(--pine); padding-top: 10px; margin: auto; }
 nav button { flex: 1; border-radius: 0; color: var(--muted); padding: 0 4px; }
 nav [aria-pressed=true] { box-shadow: inset 0 -3px var(--green); color: var(--green); }
 .stepper { width: 100%; margin: 6px 0; justify-content: space-between; }
@@ -110,10 +111,10 @@ input:checked:after { content: ''; position: absolute; top: 14px; left: 19px; wi
 .task strong { line-height: 1.3; overflow-wrap: anywhere; }
 .task time { font-size: 14px; font-weight: 700; white-space: nowrap; }
 .zone { font-size: 10px; letter-spacing: .015em; padding: 4px 5px; border-radius: 4px; }
-.OVEN { background: #ffe8db; color: #873313; }
+.OVEN, .DRAWER { background: #ffe8db; color: #873313; }
 .STOVE { background: #ffefc2; color: #6f4900; }
 .PREP { background: #dcefe5; color: #185441; }
-.COUNTER { background: #e7e9fb; color: #41457a; }
+.COUNTER, .TABLE { background: #e7e9fb; color: #41457a; }
 .meta, .task details { grid-column: 1/-1; grid-row: 2; color: var(--muted); font-size: 13px; }
 .meta { padding-right: 60px; }
 .task summary { margin-left: auto; width: fit-content; padding: 12px 0 10px 0; color: var(--green); }
@@ -161,6 +162,7 @@ input:checked:after { content: ''; position: absolute; top: 14px; left: 19px; wi
   .tool-menu button:nth-child(2) { border: 1px solid #83a199; }
   .tool-menu p { position: absolute; top: 110%; right: 0; background: white; color: var(--pine); box-shadow: 0 4px 16px #123f3622; border-radius: 8px; }
   .controls { gap: 24px; flex-wrap: nowrap; }
+  .party { margin: 0; padding: 0; }
   nav, .stepper { width: auto; }
   nav { border: none; gap: 24px; }
   nav button { min-height: 70px; padding: 0 6px; font-size: 16px; }
@@ -221,12 +223,12 @@ input:checked:after { content: ''; position: absolute; top: 14px; left: 19px; wi
     background-size: calc(100% / var(--hours)) 100%, calc(25% / var(--hours)) 100%;
   }
   .lane { position: relative; height: 45px; }
-  .color0, footer { --ink: #16614f; --pale: #d9eee5; }
-  .color1 { --ink: #884221; --pale: #fae3d4; }
-  .color2 { --ink: #835700; --pale: #ffefc7; }
-  .color3 { --ink: #594586; --pale: #eae3fa; }
-  .color4 { --ink: #275e89; --pale: #dcebf7; }
-  .color5 { --ink: #a44428; --pale: #ffe7d8; }
+  .color0, .color7, footer { --ink: #16614f; --pale: #d9eee5; }
+  .color1, .color8 { --ink: #884221; --pale: #fae3d4; }
+  .color2, .color9 { --ink: #835700; --pale: #ffefc7; }
+  .color3, .color10 { --ink: #594586; --pale: #eae3fa; }
+  .color4, .color11 { --ink: #275e89; --pale: #dcebf7; }
+  .color5, .color12 { --ink: #a44428; --pale: #ffe7d8; }
   .color6 { --ink: #913958; --pale: #f6e0e9; }
   .bar {
     position: absolute;

@@ -55,8 +55,9 @@
   <noscript>Enable JavaScript to load the dinner plan.</noscript>
   <div class="sticky" x-cloak>
     <div class="wrap controls">
-      <nav aria-label="Cooking day">
-        <template x-for="name in days" :key="name">
+      <strong class="party" x-show="config.days.length === 1" x-text="`${day} · ${config.guests} people · ${config.cooks} cooks`"></strong>
+      <nav aria-label="Cooking day" x-show="config.days.length > 1">
+        <template x-for="name in config.days" :key="name">
           <button :aria-pressed="day === name" @click="chooseDay(name)" x-text="name"></button>
         </template>
       </nav>
@@ -89,17 +90,18 @@
   <main class="wrap" x-cloak>
     <div class="title-row">
       <h2 x-text="chart ? 'Cooking timeline' : 'Cooking agenda'"></h2>
-      <span class="counts" x-text="chart ? `${plan.byDish.length} dishes · ${plan.timeline.length} tasks` : `${done} of ${plan.timeline.length} done`"></span>
+      <span class="counts" x-text="chart ? `${plan.timeline.length} tasks` : `${done} of ${plan.timeline.length} done`"></span>
       <div class="segment grouping" x-show="chart">
         <button @click="group = 'byDish'" :aria-pressed="group === 'byDish'">By Dish</button>
         <button @click="group = 'byZone'" :aria-pressed="group === 'byZone'">By Appliance</button>
+        <button @click="group = 'byCook'" :aria-pressed="group === 'byCook'">By Cook</button>
       </div>
     </div>
     <template x-if="chart">
       <section aria-label="Cooking timeline">
         <div class="scroll" tabindex="0" aria-label="Scrollable schedule">
           <div class="grid" :style="{'--hours': plan.totalMins / 60}">
-            <div class="rail corner" x-text="group === 'byDish' ? 'Dish' : 'Appliance'"></div>
+            <div class="rail corner" x-text="{byDish: 'Dish', byZone: 'Appliance', byCook: 'Cook'}[group]"></div>
             <div class="axis">
               <template x-for="hour in plan.hours" :key="hour">
                 <time :style="{left: position(hour)}" :class="{first: hour === plan.minStart, last: hour === plan.maxEnd}" x-text="clock(hour)"></time>
@@ -114,8 +116,8 @@
                       <template x-for="step in lane" :key="step.id">
                         <button class="bar" :class="{['color' + (group === 'byDish' ? step.color : index)]: true, passive: !step.active, collision: step.collision, chosen: selected && selected.id === step.id}"
                           :style="step.layout" @click="selected = selected && selected.id === step.id ? null : step"
-                          :aria-label="`${step.dish}: ${step.task} · ${range(step.startMin, step.endMin)} · ${badge(step)}`"
-                          :title="`${step.dish}: ${step.task} · ${range(step.startMin, step.endMin)} · ${badge(step)}`">
+                          :aria-label="`${step.cook} · ${step.dish}: ${step.task} · ${range(step.startMin, step.endMin)} · ${badge(step)}`"
+                          :title="`${step.cook} · ${step.dish}: ${step.task} · ${range(step.startMin, step.endMin)} · ${badge(step)}`">
                           <span x-text="label(step)"></span><small x-text="step.temp ? step.temp + '°F' : step.mins + 'm'"></small>
                         </button>
                       </template>
@@ -138,7 +140,7 @@
           <aside aria-live="polite">
             <button aria-label="Close task" @click="selected = null">×</button>
             <strong x-text="selected.dish + ' · ' + selected.task"></strong>
-            <span x-text="`${range(selected.startMin, selected.endMin)} · ${selected.mins}m · ${badge(selected)} · ${selected.active ? 'Active' : 'Passive'}`"></span>
+            <span x-text="`${selected.cook} · ${range(selected.startMin, selected.endMin)} · ${selected.mins}m · ${badge(selected)} · ${selected.active ? 'Active' : 'Passive'}`"></span>
             <p x-show="selected.notes" x-text="selected.notes"></p>
           </aside>
         </template>
@@ -152,7 +154,7 @@
             <div class="task">
               <time x-text="clock(step.startMin)" :title="range(step.startMin, step.endMin)"></time>
               <strong x-text="step.task"></strong><b class="zone" :class="step.zone" x-text="badge(step)"></b>
-              <span class="meta" x-text="`${step.dish} · ${step.mins}m · ${step.active ? 'Active' : 'Passive'}${step.startMin < 0 ? ' · Day before' : ''}`"></span>
+              <span class="meta" x-text="`${step.cook} · ${step.dish} · ${step.mins}m · ${step.active ? 'Active' : 'Passive'}${step.startMin < 0 ? ' · Day before' : step.startMin >= 1440 ? ' · Next day' : ''}`"></span>
               <template x-if="step.notes"><details><summary>Notes</summary><p x-text="step.notes"></p></details></template>
             </div>
           </article>

@@ -2,13 +2,13 @@
 
 const { config, dishes } = window.DINNER_DATA;
 const christmas = 'Xmas Day';
-const zones = ['OVEN', 'STOVE', 'COUNTER', 'PREP'];
+const zones = ['Large oven', 'Small oven', 'DRAWER', 'STOVE', 'COUNTER', 'PREP', 'TABLE'];
 const minutes = time => Number(time.slice(0, 2)) * 60 + Number(time.slice(3));
 const wrap = n => ((n % 1440) + 1440) % 1440;
 const pad = n => String(n).padStart(2, '0');
 const clock = n => `${Math.floor(wrap(n) / 60) % 12 || 12}:${pad(wrap(n) % 60)} ${wrap(n) < 720 ? 'AM' : 'PM'}`;
 const range = (start, end) => `${clock(start)} – ${clock(end)}`;
-const badge = step => step.temp ? `OVEN ${step.temp}°F` : step.zone;
+const badge = step => step.oven ? `${step.oven.toUpperCase()} ${step.temp}°F` : step.zone;
 
 function findConflicts(steps) {
   const conflicts = [];
@@ -17,10 +17,10 @@ function findConflicts(steps) {
     const a = oven[i];
     for (let j = i + 1; j < oven.length && oven[j].startMin < a.endMin; j++) {
       const b = oven[j];
-      if (a.temp === b.temp) continue;
+      if (a.oven !== b.oven || a.temp === b.temp) continue;
       a.collision = b.collision = true;
       conflicts.push({ type: 'oven', timeRange: range(b.startMin, Math.min(a.endMin, b.endMin)),
-        message: `${a.dish} needs ${a.temp}°F and ${b.dish} needs ${b.temp}°F.` });
+        message: `${a.appliance}: ${a.dish} needs ${a.temp}°F and ${b.dish} needs ${b.temp}°F.` });
     }
   }
 
@@ -67,9 +67,10 @@ function compile(day, serveTime) {
     let cursor = dinner + dish.finishOffset;
     for (let i = dish.steps.length - 1; i >= 0; i--) {
       const step = dish.steps[i];
-      const endMin = cursor;
-      cursor -= step.mins;
-      timeline.push({ ...step, dish: dish.name, color, startMin: cursor, endMin });
+      const endMin = step.finishOffset === undefined ? cursor : dinner + step.finishOffset;
+      cursor = endMin - step.mins;
+      const appliance = step.oven ? `${step.oven} oven` : step.zone;
+      timeline.push({ cook: dish.cook, ...step, dish: dish.name, appliance, color, startMin: cursor, endMin });
     }
   });
   timeline.sort((a, b) => a.startMin - b.startMin);
@@ -84,7 +85,8 @@ function compile(day, serveTime) {
   return {
     timeline, minStart, maxEnd, totalMins, hours, dinner,
     byDish: groupRows(menu.map(d => d.name), 'dish', timeline),
-    byZone: groupRows(zones, 'zone', timeline),
+    byZone: groupRows(zones, 'appliance', timeline),
+    byCook: groupRows([...new Set(timeline.map(s => s.cook))].sort(), 'cook', timeline),
     conflicts: day === christmas ? findConflicts(timeline) : []
   };
 }
@@ -94,11 +96,11 @@ document.addEventListener('alpine:init', () => {
     const wide = matchMedia('(min-width: 900px)');
     let wakeLock;
     return {
-      days: config.days, day: christmas, desktop: wide.matches, preview: false,
+      config, day: christmas, desktop: wide.matches, preview: false,
       group: 'byDish', filter: 'All', hideDone: false, selected: null, tools: false,
       nowMinutes: 0, awake: false, notice: '', copied: false,
-      serveTime: this.$persist(config.defaultServeTime).as('christmas.serve'),
-      completedIds: this.$persist([]).as('christmas.done'),
+      serveTime: this.$persist(config.defaultServeTime).as('christmas.rib.serve'),
+      completedIds: this.$persist([]).as('christmas.rib.done'),
       planningMode: this.$persist(true).as('christmas.planning'),
       clock, range, badge,
       init() {
@@ -170,7 +172,7 @@ document.addEventListener('alpine:init', () => {
         if (wakeLock) await wakeLock.release();
       },
       reset() {
-        if (confirm('Clear checkoffs for all three days?')) this.completedIds = [];
+        if (confirm('Clear all dinner checkoffs?')) this.completedIds = [];
       },
       get chart() { return this.desktop && !this.preview; },
       get done() { return this.plan.timeline.filter(s => this.completedIds.includes(s.id)).length; },
