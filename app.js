@@ -83,6 +83,8 @@ function compile(day, serveTime) {
   }
   return {
     timeline, minStart, maxEnd, totalMins, dinner,
+    roast: timeline.find(step => step.id === 'rib-roast'),
+    sear: timeline.find(step => step.id === 'rib-sear'),
     byDish: groupRows(menu.map(d => d.name), 'dish', timeline),
     byZone: groupRows(zones, 'appliance', timeline),
     byCook: groupRows([...new Set(timeline.map(s => s.cook))].sort(), 'cook', timeline),

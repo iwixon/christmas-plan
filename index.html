@@ -7,9 +7,9 @@
   <title>Christmas Dinner · Kitchen planner</title>
   <link rel="icon" href="data:,">
   <!-- Bump these together when changing local assets so Pages clients load a matching set. -->
-  <link rel="stylesheet" href="styles.css?v=9a9e3b2">
-  <script defer src="menu.js?v=9a9e3b2"></script>
-  <script defer src="app.js?v=9a9e3b2"></script>
+  <link rel="stylesheet" href="styles.css?v=rib225-1">
+  <script defer src="menu.js?v=rib225-1"></script>
+  <script defer src="app.js?v=rib225-1"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/@alpinejs/persist@3.14.9/dist/cdn.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.9/dist/cdn.min.js"></script>
 </head>
@@ -93,6 +93,20 @@
     </div>
   </div>
   <main class="wrap" x-cloak>
+    <details class="roast">
+      <summary>
+        <span>Prime rib · 10.74 lb bone-in <svg class="chevron"><use href="#down"/></svg></span>
+        <span>In at 225°F <strong x-text="clock(plan.roast.startMin)"></strong></span>
+        <span>Likely pull · 123–125°F <strong x-text="range(plan.roast.endMin - 15, plan.roast.endMin + 15)"></strong></span>
+        <span>Sear at 500°F <strong x-text="clock(plan.sear.startMin)"></strong></span>
+      </summary>
+      <div class="roast-guide">
+        <p><strong>Why 4½ hours?</strong> The roast measures 24 × 21 cm and stands just over 11 cm tall, including bones and fat. Its thickness matters more than its weight. Allow 4¼–4¾ hours from the fridge, bones down on a rack over a sheet tray.</p>
+        <p><strong>Early or late?</strong> Start checking at <b x-text="clock(plan.roast.startMin + 195)"></b>. Rest for 30–90 minutes. If early, bring the finish forward. If the centre is still below 123°F at <b x-text="clock(plan.sear.startMin - 30)"></b>, delay dinner. A 5¾-hour roast would push service back at least 35 minutes.</p>
+        <p><strong>Medium-rare · 130–133°F</strong> Check the coolest part of the eye away from bone. Heat the empty oven during the rest, sear for 6–10 minutes and carve straight away. <a href="https://www.foodsafety.gov/food-safety-charts/meat-poultry-charts">USDA guidance</a> is 145°F followed by a three-minute rest.</p>
+      </div>
+      <p>Timing estimates, not measurements of this roast. Compare <a href="https://frienji.kenjilopezalt.com/posts/kenjis-complete-177769453">Kenji López-Alt’s three-rib roast at 225°F</a> and <a href="https://www.fifteenspatulas.com/prime-rib/">Fifteen Spatulas’ 10 lb roast at 250°F</a>.</p>
+    </details>
     <div class="title-row">
       <h2 x-text="chart ? 'Cooking timeline' : 'Cooking agenda'"></h2>
       <span class="counts" x-show="desktop || !chart" x-text="chart ? `${plan.timeline.length} tasks` : `${done} of ${plan.timeline.length} done`"></span>
